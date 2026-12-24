@@ -17,10 +17,14 @@ export function useSession() {
     setupRequired.value = false
   }
 
-  async function signOut() {
-    await api('POST', '/auth/logout')
+  function forget() {
     me.value = null
   }
 
-  return { me: readonly(me), setupRequired: readonly(setupRequired), load, signedIn, signOut }
+  async function signOut() {
+    await api('POST', '/auth/logout')
+    forget()
+  }
+
+  return { me: readonly(me), setupRequired: readonly(setupRequired), load, signedIn, signOut, forget }
 }

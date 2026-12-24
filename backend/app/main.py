@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import Db
-from app.routers import auth, members
+from app.routers import auth, items, members
 
 app = FastAPI(title="FOShopping", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -29,6 +29,7 @@ def health(db: Db) -> dict[str, str]:
 
 app.include_router(auth.router)
 app.include_router(members.router)
+app.include_router(items.router)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])

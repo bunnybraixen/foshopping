@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { getCurrentInstance, ref } from 'vue'
 import { CircleUserRound, ListChecks } from '@lucide/vue'
+import { whenSessionEnds } from '@/api/client'
 import { useAction } from '@/composables/action'
 import { useSession } from '@/composables/session'
 import { router } from '@/router'
 
-const { me, load } = useSession()
+const { me, load, forget } = useSession()
 const { busy, error, run } = useAction()
 const app = getCurrentInstance()!.appContext.app
 const ready = ref(false)
@@ -19,6 +20,11 @@ const start = () =>
     ready.value = true
   })
 start()
+
+whenSessionEnds(() => {
+  forget()
+  router.push({ name: 'login' })
+})
 </script>
 
 <template>

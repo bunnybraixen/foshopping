@@ -1,6 +1,16 @@
+from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
 Password = Annotated[str, Field(min_length=6, max_length=128)]
@@ -60,3 +70,53 @@ class LoginIn(BaseModel):
 class PasswordChange(BaseModel):
     current_password: Annotated[str, Field(max_length=128)]
     new_password: Password
+
+
+Unit = Literal["unidad", "paquete", "caja", "docena", "kg", "g", "L", "ml"]
+Note = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=300),
+    AfterValidator(lambda note: note or None),
+]
+
+
+class CategoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    icon: str
+
+
+class ItemData(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    quantity: Annotated[Decimal, Field(gt=0, le=9999, decimal_places=2)]
+    unit: Unit
+    note: Note | None = None
+    category_id: int
+
+
+class ItemCreate(ItemData):
+    id: UUID
+
+
+class PersonOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    color: str
+
+
+class ItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    quantity: float
+    unit: str
+    note: str | None
+    category_id: int
+    added_by: PersonOut
+    added_at: datetime
+    purchased_by: PersonOut | None
+    purchased_at: datetime | None

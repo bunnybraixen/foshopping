@@ -24,7 +24,7 @@ def migrated_database():
 
 @pytest.fixture(autouse=True)
 def clean_tables():
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "categories")
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 

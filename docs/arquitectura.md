@@ -39,7 +39,18 @@ Para abrirla a Internet harían falta HTTPS, `COOKIE_SECURE=true` y volver a eva
 
 - `members`: integrantes, color, rol y contraseña.
 - `sessions`: dispositivos con sesión iniciada.
-- Etapa 3: `categories` e `items`. Un producto con fecha de compra pertenece al historial; no hace falta otra tabla.
+- `categories`: nombre, icono y orden. Las ocho iniciales las crea la migración.
+- `items`: productos, con quién y cuándo los pidió, editó, compró o eliminó. Un producto con fecha de compra pertenece al historial; no hace falta otra tabla.
+
+## Lista
+
+- El celular elige el identificador del producto: si se reintenta tras un corte, no se duplica.
+- Se genera con `crypto.getRandomValues`, porque `crypto.randomUUID` no existe en páginas HTTP.
+- Si dos personas marcan lo mismo, queda la primera como compradora.
+- Lo comprado sigue visible 24 horas para poder deshacerlo. Después solo queda guardado como historial.
+- Eliminar solo oculta el producto, para poder deshacer.
+- Si dos personas editan a la vez, vale lo último guardado.
+- Provisional: la lista se consulta cada 5 segundos. La etapa 4 lo cambia por avisos del servidor.
 
 El esquema cambia solo mediante migraciones (`backend/migrations`), que se aplican al arrancar.
 
@@ -47,7 +58,7 @@ El esquema cambia solo mediante migraciones (`backend/migrations`), que se aplic
 
 1. ✅ Base y Docker
 2. ✅ Familia y acceso
-3. Lista: agregar, editar, eliminar, comprar y filtrar
+3. ✅ Lista: agregar, editar, eliminar, comprar y filtrar
 4. Tiempo real e historial
 5. Copias de seguridad y puesta a punto
 6. Extras: productos frecuentes, modo oscuro
