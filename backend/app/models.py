@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String, func, text
+from sqlalchemy import DateTime, ForeignKey, Index, LargeBinary, Numeric, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -59,6 +59,16 @@ class Category(Base):
     position: Mapped[int]
 
 
+class Image(Base):
+    """Product photo. Kept in the database so one backup contains everything."""
+
+    __tablename__ = "images"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Item(Base):
     """A product. Pending while `purchased_at` is NULL; afterwards it is purchase history."""
 
@@ -74,6 +84,8 @@ class Item(Base):
     unit: Mapped[str] = mapped_column(String(10))
     note: Mapped[str | None] = mapped_column(String(300))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    # Asking again for a product reuses its photo, so several items may share one.
+    image_id: Mapped[UUID | None] = mapped_column(ForeignKey("images.id"), index=True)
 
     added_by_id: Mapped[int] = mapped_column(ForeignKey("members.id"))
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

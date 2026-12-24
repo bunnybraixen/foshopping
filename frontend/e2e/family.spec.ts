@@ -14,7 +14,7 @@ async function addItem(page: Page, name: string, category: string, extra?: () =>
   await dialog.getByLabel('¿Qué hace falta?').fill(name)
   await dialog.getByText(category, { exact: true }).click()
   await extra?.()
-  await dialog.getByRole('button', { name: /^Agregar/ }).click()
+  await dialog.getByRole('button', { name: /^Agregar( igual)?$/ }).click()
   await expect(dialog).toBeHidden()
 }
 
@@ -50,13 +50,16 @@ test('a family sets up the app and shops together', async ({ browser }) => {
 
   // Ana adds products and Beto sees them without reloading
   await button(ana, 'Agregar').click()
-  await ana.getByRole('dialog').getByRole('button', { name: 'Agregar' }).click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Agregar', exact: true }).click()
   await expect(ana.getByRole('alert')).toHaveText('Escribe qué hace falta.')
   await button(ana, 'Cerrar').click()
   await addItem(ana, 'Leche', 'Bebidas', async () => {
     await button(ana, 'Más').click()
     await ana.getByLabel('Unidad').selectOption('L')
     await ana.getByLabel('Detalles').fill('Descremada, sin lactosa')
+    const png = await ana.screenshot()
+    await ana.getByLabel('Elegir foto').setInputFiles({ name: 'leche.png', mimeType: 'image/png', buffer: png })
+    await expect(ana.getByAltText('Foto elegida')).toBeVisible()
     await capture(ana, 'form')
   })
   await addItem(ana, 'Detergente', 'Limpieza')
@@ -65,7 +68,7 @@ test('a family sets up the app and shops together', async ({ browser }) => {
     await ana.getByLabel('Unidad').selectOption('kg')
   })
   await addItem(ana, 'Alimento para gato con un nombre bastante largo', 'Mascotas')
-  await expect(beto.getByText('Faltan 4 productos')).toBeVisible({ timeout: 8_000 })
+  await expect(beto.getByText('Faltan 4 productos')).toBeVisible({ timeout: 2_000 })
   await expect(beto.getByText('1,5 kg')).toBeVisible()
 
   // Beto is warned about a duplicate, edits, filters and buys
@@ -101,16 +104,44 @@ test('a family sets up the app and shops together', async ({ browser }) => {
   await expect(ana.getByText('Lo compró Ana')).toBeVisible()
   await button(ana, 'Todo').click()
   await capture(ana, 'list-admin')
-  await expect(beto.getByText('Lo compró Ana')).toBeVisible({ timeout: 8_000 })
+  await expect(beto.getByText('Lo compró Ana')).toBeVisible({ timeout: 2_000 })
   await button(ana, 'Deshacer').click()
   await expect(ana.getByText('Faltan 5 productos')).toBeVisible()
+
+  // Beto opens the photo to know which milk it is
+  await button(beto, 'Ver foto de Leche entera').click()
+  const photo = beto.getByAltText('Foto de Leche entera')
+  await expect(photo).toBeVisible()
+  expect(await photo.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(100)
+  await capture(beto, 'photo')
+  await button(beto, 'Cerrar foto').click()
+
+  // Once bought, Beto asks for the milk again from the history, photo included
+  await button(ana, 'Marcar Leche entera como comprado').click()
+  await beto.getByRole('link', { name: 'Historial' }).click()
+  await expect(beto.getByRole('heading', { name: 'Hoy' })).toBeVisible()
+  await beto.getByLabel('Buscar en el historial').fill('LÉCHE')
+  await button(beto, 'Pedir Leche entera otra vez').click()
+  await expect(beto.getByText('Leche entera: en la lista')).toBeVisible()
+  await expect(beto.getByText('En la lista', { exact: true })).toBeVisible()
+  await capture(beto, 'history')
+  await expect(button(ana, 'Marcar Leche entera como comprado')).toBeVisible({ timeout: 2_000 })
+  await expect(ana.getByText('Lo pidió Beto')).toHaveCount(2)
+
+  // Undo, then ask again changing the quantity
+  await button(beto, 'Deshacer').click()
+  await beto.getByRole('button', { name: /^Leche entera/ }).click()
+  await button(beto, 'Más').click()
+  await beto.getByRole('dialog').getByRole('button', { name: 'Agregar', exact: true }).click()
+  await expect(ana.getByText('3 L')).toBeVisible({ timeout: 2_000 })
+  await expect(ana.getByRole('button', { name: 'Ver foto de Leche entera' })).toHaveCount(2)
 
   // Resetting Beto's password signs his phone out
   await ana.getByRole('link', { name: 'Perfil' }).click()
   await ana.getByRole('button', { name: 'Beto' }).click()
   await button(ana, 'Restablecer contraseña').click()
   await button(ana, 'Toca otra vez para confirmar').click()
-  await expect(beto.getByText('¿Quién eres?')).toBeVisible({ timeout: 8_000 })
+  await expect(beto.getByText('¿Quién eres?')).toBeVisible({ timeout: 2_000 })
 
   expect(errors).toEqual([])
 })

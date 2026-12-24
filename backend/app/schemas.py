@@ -94,6 +94,7 @@ class ItemData(BaseModel):
     unit: Unit
     note: Note | None = None
     category_id: int
+    image_id: UUID | None = None
 
 
 class ItemCreate(ItemData):
@@ -117,7 +118,12 @@ class ItemOut(BaseModel):
     unit: str
     note: str | None
     category_id: int
+    image_id: UUID | None
     added_by: PersonOut
     added_at: datetime
     purchased_by: PersonOut | None
     purchased_at: datetime | None
+
+
+class ImageOut(BaseModel):
+    id: UUID

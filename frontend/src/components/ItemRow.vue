@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue'
 import type { Item } from '@/api/types'
+import PhotoThumb from '@/components/PhotoThumb.vue'
 import { formatQuantity } from '@/composables/items'
 
 defineProps<{ item: Item; busy: boolean; canPurchase: boolean }>()
@@ -45,5 +46,6 @@ defineEmits<{ toggle: []; open: [] }>()
         {{ item.purchased_by ? `Lo compró ${item.purchased_by.name}` : `Lo pidió ${item.added_by.name}` }}
       </span>
     </component>
+    <PhotoThumb v-if="item.image_id" :id="item.image_id" :name="item.name" class="my-2 mr-3" />
   </li>
 </template>

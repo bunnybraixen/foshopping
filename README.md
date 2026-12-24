@@ -2,7 +2,7 @@
 
 Lista de compras compartida para la casa. Funciona solo dentro del wifi del hogar.
 
-**Estado:** etapas 1 a 3 listas (instalación, familia y lista compartida). Faltan el historial, los avisos instantáneos y las copias de seguridad.
+**Estado:** etapas 1 a 4 listas (instalación, familia, lista compartida con fotos, historial y cambios instantáneos). Faltan las copias de seguridad.
 
 ## Instalar en el servidor
 

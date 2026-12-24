@@ -18,4 +18,4 @@ RUN useradd --system --no-create-home foshopping
 USER foshopping
 EXPOSE 8000
 # One process on purpose: live updates will be shared in memory.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 3"]

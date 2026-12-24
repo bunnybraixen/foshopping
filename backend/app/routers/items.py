@@ -1,13 +1,14 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
-from sqlalchemy import or_, select
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from app.db import Db
-from app.models import Category, Item, Member
+from app.models import Category, Image, Item, Member
 from app.schemas import CategoryOut, ItemCreate, ItemData, ItemOut
 from app.security import AdminMember, CurrentMember, now
 
@@ -15,6 +16,7 @@ router = APIRouter(prefix="/api")
 
 # How long a purchased product stays visible in the list, so a mistake can be undone.
 RECENT = timedelta(hours=24)
+HISTORY_PAGE = 50
 
 
 def get_item_for_update(db: Session, item_id: UUID, *, deleted: bool = False) -> Item:
@@ -35,9 +37,16 @@ def require_owner(item: Item, me: Member) -> None:
         raise HTTPException(403, "Solo puede eliminarlo quien lo pidió o el administrador.")
 
 
-def require_category(db: Session, category_id: int) -> None:
-    if db.get(Category, category_id) is None:
+def check_references(db: Session, data: ItemData) -> None:
+    if db.get(Category, data.category_id) is None:
         raise HTTPException(422, "Esa categoría no existe.")
+    if data.image_id is not None:
+        # Locked so the cleanup of unused photos cannot remove it meanwhile.
+        found = db.scalar(
+            select(Image.id).where(Image.id == data.image_id).with_for_update(key_share=True)
+        )
+        if found is None:
+            raise HTTPException(422, "La foto ya no existe. Agrégala de nuevo.")
 
 
 @router.get("/categories")
@@ -61,9 +70,33 @@ def list_items(db: Db, me: CurrentMember) -> list[ItemOut]:
     return [ItemOut.model_validate(i) for i in items]
 
 
+@router.get("/history")
+def list_history(
+    db: Db,
+    me: CurrentMember,
+    before: datetime | None = None,
+    search: Annotated[str, Query(max_length=80)] = "",
+) -> list[ItemOut]:
+    """One page of purchases, newest first. `before` is the purchase date of the last one seen."""
+    query = (
+        select(Item)
+        .where(Item.deleted_at.is_(None), Item.purchased_at.is_not(None))
+        .options(joinedload(Item.added_by), joinedload(Item.purchased_by))
+        .order_by(Item.purchased_at.desc())
+        .limit(HISTORY_PAGE)
+    )
+    if before is not None:
+        query = query.where(Item.purchased_at < before)
+    if search.strip():
+        plain_name = func.lower(func.unaccent(Item.name))
+        plain_search = func.lower(func.unaccent(search.strip()))
+        query = query.where(func.strpos(plain_name, plain_search) > 0)
+    return [ItemOut.model_validate(i) for i in db.scalars(query)]
+
+
 @router.post("/items", status_code=201)
 def add_item(data: ItemCreate, db: Db, me: CurrentMember) -> ItemOut:
-    require_category(db, data.category_id)
+    check_references(db, data)
     db.execute(insert(Item).values(**data.model_dump(), added_by_id=me.id).on_conflict_do_nothing())
     db.commit()
     return ItemOut.model_validate(db.get(Item, data.id))
@@ -73,7 +106,7 @@ def add_item(data: ItemCreate, db: Db, me: CurrentMember) -> ItemOut:
 def edit_item(item_id: UUID, data: ItemData, db: Db, me: CurrentMember) -> ItemOut:
     item = get_item_for_update(db, item_id)
     require_pending(item)
-    require_category(db, data.category_id)
+    check_references(db, data)
     for field, value in data.model_dump().items():
         setattr(item, field, value)
     item.updated_by_id = me.id

@@ -14,14 +14,15 @@ export function whenSessionEnds(callback: () => void) {
   onSessionEnded = callback
 }
 
-/** Calls the backend. Every failure becomes an ApiError with a message ready to show. */
+/** Calls the backend; a Blob body is sent as it is. Every failure becomes an ApiError with a message ready to show. */
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  const isFile = body instanceof Blob
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? {} : { 'Content-Type': isFile ? body.type : 'application/json' },
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'No hay conexión. ¿Estás en el wifi de la casa?')

@@ -1,6 +1,7 @@
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, ApiError } from '@/api/client'
 import type { Category, Item, ItemData } from '@/api/types'
+import { onServerChange } from '@/composables/live'
 
 /** Random UUID. `crypto.randomUUID` does not exist on plain HTTP pages, `getRandomValues` does. */
 export function newId(): string {
@@ -39,8 +40,6 @@ export function parseQuantity(text: string): number | null {
   return value > 0 && value <= 9999 ? value : null
 }
 
-const REFRESH_MS = 5000
-
 /** The shared list, kept up to date while the screen using it is open. */
 export function useItems() {
   const items = ref<Item[]>([])
@@ -64,16 +63,7 @@ export function useItems() {
     }
   }
 
-  // Polling until stage 4 brings live updates from the server.
-  const refreshIfVisible = () => {
-    if (document.visibilityState === 'visible') refresh()
-  }
-  const timer = setInterval(refreshIfVisible, REFRESH_MS)
-  document.addEventListener('visibilitychange', refreshIfVisible)
-  onUnmounted(() => {
-    clearInterval(timer)
-    document.removeEventListener('visibilitychange', refreshIfVisible)
-  })
+  onServerChange(refresh)
   refresh()
 
   /** Runs a change and reloads, also when it fails: someone else may have changed the item. */

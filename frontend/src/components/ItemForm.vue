@@ -4,15 +4,19 @@ import { Minus, Plus, Trash2, X } from '@lucide/vue'
 import { UNITS, type Category, type Item, type ItemData } from '@/api/types'
 import CategoryIcon from '@/components/CategoryIcon.vue'
 import ErrorNote from '@/components/ErrorNote.vue'
+import PhotoField from '@/components/PhotoField.vue'
 import { useAction } from '@/composables/action'
 import { findDuplicate, formatQuantity, newId, parseQuantity } from '@/composables/items'
 
 const props = defineProps<{
+  /** Product being edited, or null to add one. */
   item: Item | null
+  /** Values to start from when adding: an earlier purchase. */
+  template?: Item
   items: Item[]
   categories: Category[]
-  defaultCategory: number | null
-  canRemove: boolean
+  defaultCategory?: number | null
+  canRemove?: boolean
   save: (id: string, data: ItemData) => Promise<void>
 }>()
 const emit = defineEmits<{ close: []; remove: [item: Item] }>()
@@ -21,12 +25,15 @@ const { busy, error, run } = useAction()
 const dialog = ref<HTMLDialogElement>()
 // Stays the same if saving fails and is retried, so the product is never added twice.
 const id = props.item?.id ?? newId()
+const start = props.item ?? props.template
 
-const name = ref(props.item?.name ?? '')
-const quantity = ref(String(props.item?.quantity ?? 1).replace('.', ','))
-const unit = ref(props.item?.unit ?? 'unidad')
-const note = ref(props.item?.note ?? '')
-const categoryId = ref(props.item?.category_id ?? props.defaultCategory)
+const name = ref(start?.name ?? '')
+const quantity = ref(String(start?.quantity ?? 1).replace('.', ','))
+const unit = ref(start?.unit ?? 'unidad')
+const note = ref(start?.note ?? '')
+const categoryId = ref(start?.category_id ?? props.defaultCategory ?? null)
+const imageId = ref(start?.image_id ?? null)
+const uploading = ref(false)
 const duplicate = computed(() => findDuplicate(props.items, name.value, id))
 
 onMounted(() => dialog.value!.showModal())
@@ -48,6 +55,7 @@ function submit() {
       unit: unit.value,
       note: note.value,
       category_id: categoryId.value,
+      image_id: imageId.value,
     }
     run(async () => {
       await props.save(id, data)
@@ -68,7 +76,7 @@ function submit() {
     <form class="grid gap-5 p-5 pb-0" novalidate @submit.prevent="submit">
       <header class="flex items-center justify-between">
         <h2 id="item-form-title" class="text-2xl font-extrabold">
-          {{ item ? 'Editar producto' : 'Agregar producto' }}
+          {{ item ? 'Editar producto' : template ? 'Pedir otra vez' : 'Agregar producto' }}
         </h2>
         <button type="button" class="-mr-2 grid size-11 place-items-center" aria-label="Cerrar" @click="dialog!.close()">
           <X />
@@ -84,7 +92,7 @@ function submit() {
           maxlength="80"
           autocomplete="off"
           enterkeyhint="done"
-          :autofocus="!item"
+          :autofocus="!start"
         />
         <p v-if="duplicate" class="rounded-2xl bg-amber-100 px-4 py-3 text-base text-amber-950">
           Ya está en la lista: {{ formatQuantity(duplicate.quantity, duplicate.unit) }}, lo pidió
@@ -143,6 +151,8 @@ function submit() {
         />
       </div>
 
+      <PhotoField v-model="imageId" @uploading="uploading = $event" />
+
       <div class="sticky bottom-0 -mx-5 grid gap-2 border-t border-line bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <ErrorNote :message="error" />
         <div class="flex gap-2">
@@ -155,7 +165,7 @@ function submit() {
           >
             <Trash2 class="size-5" aria-hidden="true" /> Eliminar
           </button>
-          <button class="btn btn-primary flex-1" :disabled="busy">
+          <button class="btn btn-primary flex-1" :disabled="busy || uploading">
             {{ item ? 'Guardar' : duplicate ? 'Agregar igual' : 'Agregar' }}
           </button>
         </div>

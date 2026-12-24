@@ -10,7 +10,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db import Db
+from app.db import Db, engine
 from app.models import LoginSession, Member
 
 COOKIE_NAME = "foshopping_session"
@@ -86,6 +86,15 @@ def end_session(db: Session, response: Response, token: str | None) -> None:
     if token:
         db.execute(delete(LoginSession).where(LoginSession.token_hash == _hash_token(token)))
     response.delete_cookie(COOKIE_NAME)
+
+
+def is_signed_in(token: str | None) -> bool:
+    """For long connections: checks with its own short database session."""
+    if not token:
+        return False
+    with Session(engine) as db:
+        session = db.get(LoginSession, _hash_token(token))
+        return session is not None and session.expires_at > now()
 
 
 SessionToken = Annotated[str | None, Cookie(alias=COOKIE_NAME)]

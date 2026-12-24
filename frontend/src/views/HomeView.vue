@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Plus, ShoppingBasket } from '@lucide/vue'
 import { ApiError } from '@/api/client'
 import type { Item } from '@/api/types'
@@ -7,8 +7,10 @@ import CategoryIcon from '@/components/CategoryIcon.vue'
 import ErrorNote from '@/components/ErrorNote.vue'
 import ItemForm from '@/components/ItemForm.vue'
 import ItemRow from '@/components/ItemRow.vue'
+import ToastBar from '@/components/ToastBar.vue'
 import { useItems } from '@/composables/items'
 import { useSession } from '@/composables/session'
+import { useToast } from '@/composables/toast'
 
 const { me } = useSession()
 const isAdmin = computed(() => me.value?.is_admin ?? false)
@@ -35,14 +37,7 @@ const chips = computed(() =>
   categories.value.filter((c) => c.id === filter.value || groups.value.some((g) => g.category.id === c.id)),
 )
 
-const toast = ref<{ text: string; undo?: () => Promise<void> } | null>(null)
-let toastTimer = 0
-function showToast(text: string, undo?: () => Promise<void>) {
-  clearTimeout(toastTimer)
-  toast.value = { text, undo }
-  toastTimer = window.setTimeout(() => (toast.value = null), 6000)
-}
-onUnmounted(() => clearTimeout(toastTimer))
+const { toast, showToast } = useToast()
 
 async function attempt(id: string, action: () => Promise<void>) {
   if (busy.value.has(id)) return
@@ -69,12 +64,6 @@ function remove(item: Item) {
     await list.remove(item.id)
     showToast(`${item.name}: eliminado`, () => attempt(item.id, () => list.restore(item.id)))
   })
-}
-
-function undo() {
-  const action = toast.value?.undo
-  toast.value = null
-  action?.()
 }
 </script>
 
@@ -153,9 +142,7 @@ function undo() {
     </section>
   </div>
 
-  <div
-    class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] mx-auto grid max-w-lg gap-3 px-4"
-  >
+  <ToastBar v-model="toast">
     <button
       v-if="loaded"
       class="btn btn-primary pointer-events-auto justify-self-end shadow-lg"
@@ -163,18 +150,7 @@ function undo() {
     >
       <Plus aria-hidden="true" /> Agregar
     </button>
-    <div role="status">
-      <div
-        v-if="toast"
-        class="pointer-events-auto flex min-h-13 items-center justify-between gap-3 rounded-2xl bg-ink py-1 pr-2 pl-4 text-white shadow-lg"
-      >
-        <span class="min-w-0 break-words">{{ toast.text }}</span>
-        <button v-if="toast.undo" class="min-h-11 shrink-0 px-3 font-bold text-lime-200" @click="undo">
-          Deshacer
-        </button>
-      </div>
-    </div>
-  </div>
+  </ToastBar>
 
   <ItemForm
     v-if="editing"

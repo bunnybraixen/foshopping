@@ -7,6 +7,7 @@ import ErrorNote from '@/components/ErrorNote.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import { useAction } from '@/composables/action'
 import { nextColor } from '@/composables/colors'
+import { onServerChange } from '@/composables/live'
 import { useSession } from '@/composables/session'
 
 const { me, load } = useSession()
@@ -23,6 +24,7 @@ async function refresh() {
   members.value = await api<Member[]>('GET', '/members')
 }
 run(refresh)
+onServerChange(() => refresh().catch(() => {}))
 
 function toggle(member: Member) {
   openId.value = openId.value === member.id ? null : member.id

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSession } from '@/composables/session'
+import HistoryView from '@/views/HistoryView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import ProfileView from '@/views/ProfileView.vue'
@@ -16,6 +17,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/historial', name: 'history', component: HistoryView },
     { path: '/perfil', name: 'profile', component: ProfileView },
     { path: '/entrar', name: 'login', component: LoginView },
     { path: '/configurar', name: 'setup', component: SetupView },

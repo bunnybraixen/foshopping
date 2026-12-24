@@ -26,6 +26,7 @@ export interface ItemData {
   unit: string
   note: string | null
   category_id: number
+  image_id: string | null
 }
 
 export interface Item extends ItemData {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { getCurrentInstance, ref } from 'vue'
-import { CircleUserRound, ListChecks } from '@lucide/vue'
+import { getCurrentInstance, ref, watch } from 'vue'
+import { CircleUserRound, History, ListChecks } from '@lucide/vue'
 import { whenSessionEnds } from '@/api/client'
 import { useAction } from '@/composables/action'
+import { onServerChange, startLive, stopLive } from '@/composables/live'
 import { useSession } from '@/composables/session'
 import { router } from '@/router'
 
@@ -21,9 +22,11 @@ const start = () =>
   })
 start()
 
-// Someone may have been made administrator while the app was in the background.
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible' || !me.value) return
+watch(me, (now) => (now ? startLive() : stopLive()))
+
+// Someone may have been made administrator, renamed or signed out from another phone.
+onServerChange(async () => {
+  if (!me.value) return
   await load().catch(() => {}) // Offline: the current screen already says so.
   if (!me.value) router.push({ name: 'login' })
 })
@@ -50,10 +53,11 @@ whenSessionEnds(() => {
       v-if="me"
       class="fixed inset-x-0 bottom-0 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="mx-auto grid max-w-lg grid-cols-2">
+      <div class="mx-auto grid max-w-lg grid-cols-3">
         <RouterLink
           v-for="tab in [
             { name: 'home', label: 'Lista', icon: ListChecks },
+            { name: 'history', label: 'Historial', icon: History },
             { name: 'profile', label: 'Perfil', icon: CircleUserRound },
           ]"
           :key="tab.name"
