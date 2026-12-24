@@ -3,13 +3,14 @@ import { Check } from '@lucide/vue'
 import type { Item } from '@/api/types'
 import { formatQuantity } from '@/composables/items'
 
-defineProps<{ item: Item; busy: boolean }>()
+defineProps<{ item: Item; busy: boolean; canPurchase: boolean }>()
 defineEmits<{ toggle: []; open: [] }>()
 </script>
 
 <template>
   <li class="flex items-start gap-1">
     <button
+      v-if="canPurchase"
       class="grid size-14 shrink-0 place-items-center"
       :disabled="busy"
       :aria-label="item.purchased_at ? `Devolver ${item.name} a la lista` : `Marcar ${item.name} como comprado`"
@@ -25,6 +26,7 @@ defineEmits<{ toggle: []; open: [] }>()
     <component
       :is="item.purchased_at ? 'div' : 'button'"
       class="min-h-14 min-w-0 flex-1 py-3 pr-4 text-left"
+      :class="!canPurchase && 'pl-4'"
       @click="!item.purchased_at && $emit('open')"
     >
       <span class="flex items-baseline justify-between gap-3">

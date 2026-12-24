@@ -12,6 +12,7 @@ const props = defineProps<{
   items: Item[]
   categories: Category[]
   defaultCategory: number | null
+  canRemove: boolean
   save: (id: string, data: ItemData) => Promise<void>
 }>()
 const emit = defineEmits<{ close: []; remove: [item: Item] }>()
@@ -146,7 +147,7 @@ function submit() {
         <ErrorNote :message="error" />
         <div class="flex gap-2">
           <button
-            v-if="item"
+            v-if="item && canRemove"
             type="button"
             class="btn btn-danger"
             :disabled="busy"

@@ -47,7 +47,7 @@ def test_everyone_sees_who_added_it(admin, beto):
     add(beto, name="  Pan ", quantity=1.5, unit="kg", note="  integral ")
     [item] = admin.get("/api/items").json()
     assert (item["name"], item["quantity"], item["note"]) == ("Pan", 1.5, "integral")
-    assert item["added_by"] == {"name": "Beto", "color": "blue"}
+    assert item["added_by"] == {"id": 2, "name": "Beto", "color": "blue"}
     assert item["purchased_at"] is None
 
 
@@ -84,7 +84,24 @@ def test_anyone_can_edit(admin, beto):
     assert (seen["name"], seen["note"], seen["added_by"]["name"]) == ("Leche entera", None, "Ana")
 
 
+def test_only_admins_mark_purchases(admin, beto):
+    url = f"/api/items/{add(beto)['id']}"
+    assert beto.put(f"{url}/purchase").status_code == 403
+    assert beto.get("/api/items").json()[0]["purchased_at"] is None
+    assert admin.put(f"{url}/purchase").status_code == 204
+    assert beto.delete(f"{url}/purchase").status_code == 403
+    assert beto.get("/api/items").json()[0]["purchased_by"]["name"] == "Ana"
+
+
+def test_pending_items_never_expire(admin, db):
+    item = add(admin)
+    db.get(Item, UUID(item["id"])).added_at = now() - timedelta(days=400)
+    db.commit()
+    assert names(admin) == ["Leche"]
+
+
 def test_purchase_keeps_first_buyer_and_can_be_undone(admin, beto):
+    admin.patch("/api/members/2", json={"is_admin": True})
     url = f"/api/items/{add(admin)['id']}"
     assert beto.put(f"{url}/purchase").status_code == 204
     assert admin.put(f"{url}/purchase").status_code == 204
@@ -108,8 +125,16 @@ def test_old_purchases_leave_the_list(admin, db):
     assert admin.delete(f"/api/items/{item['id']}/purchase").status_code == 409
 
 
+def test_only_author_or_admin_deletes(admin, beto):
+    from_ana, from_beto = (f"/api/items/{add(who)['id']}" for who in (admin, beto))
+    assert beto.delete(from_ana).status_code == 403
+    assert admin.delete(from_ana).status_code == 204
+    assert beto.post(f"{from_ana}/restore").status_code == 403
+    assert admin.delete(from_beto).status_code == 204
+
+
 def test_delete_and_restore(admin, beto):
-    url = f"/api/items/{add(admin)['id']}"
+    url = f"/api/items/{add(beto)['id']}"
     assert beto.delete(url).status_code == 204
     assert beto.delete(url).status_code == 204
     assert names(admin) == []

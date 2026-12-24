@@ -77,22 +77,33 @@ test('a family sets up the app and shops together', async ({ browser }) => {
   await beto.getByLabel('¿Qué hace falta?').fill('Leche entera')
   await button(beto, 'Guardar').click()
   await expect(beto.getByText('Leche entera')).toBeVisible()
-  await button(beto, 'Limpieza').click()
-  await expect(beto.getByText('Leche entera')).toBeHidden()
-  await button(beto, 'Marcar Detergente como comprado').click()
-  await expect(beto.getByText('Lo compró Beto')).toBeVisible()
-  await button(beto, 'Todo').click()
-  await capture(beto, 'list')
-  await expect(ana.getByText('Lo compró Beto')).toBeVisible({ timeout: 8_000 })
 
-  // Undo a purchase and a deletion
-  await button(beto, 'Deshacer').click()
-  await expect(beto.getByText('Faltan 4 productos')).toBeVisible()
+  // Beto is not an admin: he cannot buy, nor delete what Ana asked for
+  await expect(beto.getByRole('button', { name: /como comprado$/ })).toHaveCount(0)
   await beto.getByRole('button', { name: /^Tomates/ }).click()
+  await expect(button(beto, 'Guardar')).toBeVisible()
+  await expect(button(beto, 'Eliminar')).toHaveCount(0)
+  await button(beto, 'Cerrar').click()
+
+  // ...but he can delete his own request, and undo it
+  await addItem(beto, 'Pan', 'Alimentos')
+  await beto.getByRole('button', { name: /^Pan/ }).click()
   await button(beto, 'Eliminar').click()
-  await expect(beto.getByText('Faltan 3 productos')).toBeVisible()
-  await button(beto, 'Deshacer').click()
   await expect(beto.getByText('Faltan 4 productos')).toBeVisible()
+  await button(beto, 'Deshacer').click()
+  await expect(beto.getByText('Faltan 5 productos')).toBeVisible()
+  await capture(beto, 'list-member')
+
+  // Ana, the admin, filters, buys and undoes
+  await button(ana, 'Limpieza').click()
+  await expect(ana.getByText('Leche entera')).toBeHidden()
+  await button(ana, 'Marcar Detergente como comprado').click()
+  await expect(ana.getByText('Lo compró Ana')).toBeVisible()
+  await button(ana, 'Todo').click()
+  await capture(ana, 'list-admin')
+  await expect(beto.getByText('Lo compró Ana')).toBeVisible({ timeout: 8_000 })
+  await button(ana, 'Deshacer').click()
+  await expect(ana.getByText('Faltan 5 productos')).toBeVisible()
 
   // Resetting Beto's password signs his phone out
   await ana.getByRole('link', { name: 'Perfil' }).click()

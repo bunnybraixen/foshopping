@@ -103,6 +103,7 @@ class ItemCreate(ItemData):
 class PersonOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: int
     name: str
     color: str
 

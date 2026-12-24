@@ -8,7 +8,10 @@ import ErrorNote from '@/components/ErrorNote.vue'
 import ItemForm from '@/components/ItemForm.vue'
 import ItemRow from '@/components/ItemRow.vue'
 import { useItems } from '@/composables/items'
+import { useSession } from '@/composables/session'
 
+const { me } = useSession()
+const isAdmin = computed(() => me.value?.is_admin ?? false)
 const list = useItems()
 const { items, categories, loaded, offline, pending, purchased } = list
 
@@ -128,6 +131,7 @@ function undo() {
           :key="item.id"
           :item="item"
           :busy="busy.has(item.id)"
+          :can-purchase="isAdmin"
           @toggle="toggle(item)"
           @open="editing = item"
         />
@@ -142,6 +146,7 @@ function undo() {
           :key="item.id"
           :item="item"
           :busy="busy.has(item.id)"
+          :can-purchase="isAdmin"
           @toggle="toggle(item)"
         />
       </ul>
@@ -177,6 +182,7 @@ function undo() {
     :items="items"
     :categories="categories"
     :default-category="filter"
+    :can-remove="editing !== 'new' && (isAdmin || editing.added_by.id === me?.id)"
     :save="editing === 'new' ? list.add : list.edit"
     @close="editing = null"
     @remove="remove"

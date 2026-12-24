@@ -7,9 +7,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from app.db import Db
-from app.models import Category, Item
+from app.models import Category, Item, Member
 from app.schemas import CategoryOut, ItemCreate, ItemData, ItemOut
-from app.security import CurrentMember, now
+from app.security import AdminMember, CurrentMember, now
 
 router = APIRouter(prefix="/api")
 
@@ -27,6 +27,12 @@ def get_item_for_update(db: Session, item_id: UUID, *, deleted: bool = False) ->
 def require_pending(item: Item) -> None:
     if item.purchased_at is not None:
         raise HTTPException(409, "Alguien ya compró este producto.")
+
+
+def require_owner(item: Item, me: Member) -> None:
+    """Requests stay until the admin buys them; only a mistake by its author can be removed."""
+    if not me.is_admin and item.added_by_id != me.id:
+        raise HTTPException(403, "Solo puede eliminarlo quien lo pidió o el administrador.")
 
 
 def require_category(db: Session, category_id: int) -> None:
@@ -77,9 +83,9 @@ def edit_item(item_id: UUID, data: ItemData, db: Db, me: CurrentMember) -> ItemO
 
 
 @router.put("/items/{item_id}/purchase", status_code=204)
-def mark_purchased(item_id: UUID, db: Db, me: CurrentMember) -> None:
+def mark_purchased(item_id: UUID, db: Db, me: AdminMember) -> None:
     item = get_item_for_update(db, item_id)
-    # If two people mark it, the first one stays as the buyer.
+    # If two admins mark it, the first one stays as the buyer.
     if item.purchased_at is None:
         item.purchased_at = now()
         item.purchased_by_id = me.id
@@ -87,7 +93,7 @@ def mark_purchased(item_id: UUID, db: Db, me: CurrentMember) -> None:
 
 
 @router.delete("/items/{item_id}/purchase", status_code=204)
-def undo_purchase(item_id: UUID, db: Db, me: CurrentMember) -> None:
+def undo_purchase(item_id: UUID, db: Db, me: AdminMember) -> None:
     item = get_item_for_update(db, item_id)
     if item.purchased_at is not None and item.purchased_at < now() - RECENT:
         raise HTTPException(409, "Esa compra ya pasó al historial.")
@@ -99,6 +105,7 @@ def undo_purchase(item_id: UUID, db: Db, me: CurrentMember) -> None:
 @router.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: UUID, db: Db, me: CurrentMember) -> None:
     item = get_item_for_update(db, item_id, deleted=True)
+    require_owner(item, me)
     require_pending(item)
     if item.deleted_at is None:
         item.deleted_at = now()
@@ -109,6 +116,7 @@ def delete_item(item_id: UUID, db: Db, me: CurrentMember) -> None:
 @router.post("/items/{item_id}/restore", status_code=204)
 def restore_item(item_id: UUID, db: Db, me: CurrentMember) -> None:
     item = get_item_for_update(db, item_id, deleted=True)
+    require_owner(item, me)
     item.deleted_at = None
     item.deleted_by_id = None
     db.commit()

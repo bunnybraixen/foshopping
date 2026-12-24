@@ -86,7 +86,7 @@ const finish = () =>
       {{
         [
           'Agrega a todos los que usarán la lista. Después podrás cambiarla.',
-          'Esa persona podrá agregar o quitar integrantes. Todos podrán usar la lista de compras.',
+          'Esa persona marcará lo comprado y podrá agregar o quitar integrantes. Todos podrán pedir productos.',
           'Los demás crearán la suya la primera vez que entren.',
         ][step - 1]
       }}

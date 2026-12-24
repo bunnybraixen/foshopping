@@ -20,7 +20,9 @@ Se rechazan escrituras que vengan de otras páginas web.
 
 | Acción | Integrante | Administrador |
 |---|:-:|:-:|
-| Usar la lista y el historial | ✅ | ✅ |
+| Ver la lista, pedir y editar pendientes | ✅ | ✅ |
+| Eliminar un pendiente | Solo los suyos | ✅ |
+| Marcar como comprado o deshacerlo | ❌ | ✅ |
 | Cambiar su contraseña | ✅ | ✅ |
 | Agregar, renombrar o quitar integrantes | ❌ | ✅ |
 | Restablecer contraseñas | ❌ | ✅ |
@@ -46,7 +48,8 @@ Para abrirla a Internet harían falta HTTPS, `COOKIE_SECURE=true` y volver a eva
 
 - El celular elige el identificador del producto: si se reintenta tras un corte, no se duplica.
 - Se genera con `crypto.getRandomValues`, porque `crypto.randomUUID` no existe en páginas HTTP.
-- Si dos personas marcan lo mismo, queda la primera como compradora.
+- Los pendientes no caducan: siguen en la lista hasta que un administrador los marca como comprados.
+- Si dos administradores marcan lo mismo, queda la primera como compradora.
 - Lo comprado sigue visible 24 horas para poder deshacerlo. Después solo queda guardado como historial.
 - Eliminar solo oculta el producto, para poder deshacer.
 - Si dos personas editan a la vez, vale lo último guardado.

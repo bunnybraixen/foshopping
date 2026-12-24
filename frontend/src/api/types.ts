@@ -30,9 +30,9 @@ export interface ItemData {
 
 export interface Item extends ItemData {
   id: string
-  added_by: { name: string; color: string }
+  added_by: { id: number; name: string; color: string }
   added_at: string
-  purchased_by: { name: string; color: string } | null
+  purchased_by: { id: number; name: string; color: string } | null
   purchased_at: string | null
 }
 

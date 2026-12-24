@@ -21,6 +21,13 @@ const start = () =>
   })
 start()
 
+// Someone may have been made administrator while the app was in the background.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !me.value) return
+  await load().catch(() => {}) // Offline: the current screen already says so.
+  if (!me.value) router.push({ name: 'login' })
+})
+
 whenSessionEnds(() => {
   forget()
   router.push({ name: 'login' })
