@@ -4,6 +4,13 @@ Lista de compras compartida para la casa. Funciona solo dentro del wifi del hoga
 
 **Estado:** etapas 1 a 4 listas (instalación, familia, lista compartida con fotos, historial y cambios instantáneos). Faltan las copias de seguridad.
 
+## Capturas
+
+| Entrada | Lista de compras | Agregar producto |
+|:-:|:-:|:-:|
+| <img src="docs/capturas/perfiles.png" alt="Pantalla de entrada: cada integrante elige su nombre" width="240"> | <img src="docs/capturas/lista.png" alt="Lista de compras por categoría, con quién pidió cada producto y su foto" width="240"> | <img src="docs/capturas/agregar.png" alt="Formulario para agregar un producto: cantidad, categoría, detalles y foto" width="240"> |
+| Cada integrante elige su nombre y entra con su contraseña. | Los pendientes por categoría, con quién los pidió y su foto. | Cantidad, categoría, detalles y una foto opcional. |
+
 ## Instalar en el servidor
 
 Hace falta Docker con Compose.
