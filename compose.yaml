@@ -1,0 +1,44 @@
+name: foshopping
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://foshopping:${DB_PASSWORD:?Ejecuta scripts/preparar.sh}@db:5432/foshopping
+      COOKIE_SECURE: "false"
+    ports:
+      # Only on the home network address: not on Tailscale nor any other interface.
+      - "${LAN_IP:?Ejecuta scripts/preparar.sh}:${APP_PORT:-8090}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    mem_limit: 384m
+    logging: &logging
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: foshopping
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Ejecuta scripts/preparar.sh}
+      POSTGRES_DB: foshopping
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "foshopping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  db-data:

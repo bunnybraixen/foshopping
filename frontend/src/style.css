@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+
+@theme {
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+  --color-canvas: #eef5f0;
+  --color-ink: #1d2f27;
+  --color-muted: #55695f;
+  --color-line: #d5e2da;
+  --color-leaf: #2b7a5b;
+  --color-leaf-dark: #20614a;
+  --color-leaf-soft: #d9ecdf;
+  --color-danger: #b3362b;
+  --color-danger-soft: #fbe6e2;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-canvas font-sans text-lg text-ink antialiased;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-leaf;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl bg-white p-5 shadow-[0_2px_12px_rgb(29_47_39/0.06)];
+  }
+  .btn {
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 font-bold transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-leaf text-white hover:bg-leaf-dark;
+  }
+  .btn-soft {
+    @apply bg-leaf-soft text-leaf-dark hover:brightness-95;
+  }
+  .btn-danger {
+    @apply bg-danger-soft text-danger hover:brightness-95;
+  }
+  .field {
+    @apply min-h-13 w-full min-w-0 rounded-2xl border-2 border-line bg-white px-4 focus:border-leaf focus:outline-none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

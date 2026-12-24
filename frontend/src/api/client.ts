@@ -1,0 +1,31 @@
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Calls the backend. Every failure becomes an ApiError with a message ready to show. */
+export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'No hay conexión. ¿Estás en el wifi de la casa?')
+  }
+  if (response.status === 204) return undefined as T
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    // Validation errors come as a list of technical details, not as text for people.
+    const detail = typeof data?.detail === 'string' ? data.detail : null
+    const fallback = response.status === 422 ? 'Revisa los datos.' : 'Algo salió mal. Prueba de nuevo.'
+    throw new ApiError(response.status, detail ?? fallback)
+  }
+  return data as T
+}
