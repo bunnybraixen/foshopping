@@ -1,5 +1,7 @@
 # FOShopping
 
+[English version](README.en.md)
+
 Lista de compras compartida para la casa. Funciona solo dentro del wifi del hogar.
 
 **Estado:** etapas 1 a 4 listas (instalación, familia, lista compartida con fotos, historial y cambios instantáneos). Faltan las copias de seguridad.
